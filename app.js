@@ -91,8 +91,54 @@ function integrityResult(){
       return i===9?[l,percent(x),percent(y),((y-x)*100).toFixed(1)+' pp']:[l,fmt(x),fmt(y),fmt(y-x)];
     }))+note('Illustration assumes unsupported sales coincide with additional deposits and the associated tax has been accrued but remains unpaid. Cash receipts alone do not establish that deposits came from customers.'));
 }
+const auditCases=[
+  {title:'Monday’s closing report', price:20, washes:80, pos:1600, ledger:2400, bank:2400,
+    evidence:'The deposit breakdown leaves $800 without a matching customer transaction.',
+    answer:1, explanation:'The wash counter and POS both support $1,600. The bank confirms a $2,400 deposit, but only $1,600 is supported as wash revenue. The extra $800 inflates revenue and pretax income by $800. At a 25% tax rate, reported net income is $600 too high. Investigate the source of the deposit.'},
+  {title:'The Tuesday settlement', price:20, washes:90, pos:1800, ledger:1800, bank:1600,
+    evidence:'The payment processor confirms that $200 from Tuesday settled Wednesday morning.',
+    answer:0, explanation:'Adding the documented $200 settlement reconciles the $1,600 bank total to $1,800. The POS and wash count support the ledger revenue. This difference is explained by settlement timing.'},
+  {title:'A higher-priced Saturday', price:25, washes:100, pos:2500, ledger:2500, bank:2500,
+    evidence:'The approved Saturday price was $25 per wash. Each wash has a matching POS receipt.',
+    answer:0, explanation:'100 washes at the approved $25 price support $2,500. The POS, ledger and bank agree. Check the price and sales mix before treating a revenue increase as a discrepancy.'}
+];
+let audit={round:0,score:0,choice:null};
+function auditGame(){
+  if(audit.round===auditCases.length){
+    return '<h3 tabindex="-1" data-audit-focus>Case file closed · '+audit.score+' / '+auditCases.length+'</h3>'+
+      note('Reconcile sales to independent operating records and trace deposits to their source. Document unresolved differences for follow-up.')+
+      '<div class="controls audit-actions"><button data-audit="reset">Play again</button></div>';
+  }
+  const c=auditCases[audit.round], answered=audit.choice!==null;
+  return '<div class="audit-heading"><h3 tabindex="-1" data-audit-focus>'+c.title+'</h3><span>Round '+(audit.round+1)+' of '+auditCases.length+'</span></div>'+
+    '<div class="audit-clues">'+[
+      ['Wash counter',num.format(c.washes)+' washes',money(c.price)+' approved price'],
+      ['POS receipts',money(c.pos),'Customer transactions'],
+      ['Sales ledger',money(c.ledger),'Reported revenue'],
+      ['Bank deposits',money(c.bank),'Cash received that day']
+    ].map(([label,value,detail])=>metric(label,value,detail)).join('')+'</div>'+
+    note(c.evidence)+'<p class="audit-question">Does the evidence support the reported wash revenue?</p>'+
+    (answered?
+      '<div class="audit-feedback" tabindex="-1" data-audit-result><strong>'+(audit.choice===c.answer?'Correct':'Review the evidence')+'</strong>'+note(c.explanation)+'</div>'+
+      '<div class="controls audit-actions"><button data-audit="next">'+(audit.round+1===auditCases.length?'See score':'Next round')+'</button></div>':
+      '<div class="controls"><button data-audit="0">Revenue supported</button><button data-audit="1">Flag unsupported revenue</button></div>');
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-audit]');
+  if(!button)return;
+  const action=button.dataset.audit, game=document.querySelector('#audit-game');
+  if(action==='reset')audit={round:0,score:0,choice:null};
+  else if(action==='next'){audit.round++;audit.choice=null;}
+  else{
+    audit.choice=Number(action);
+    if(audit.choice===auditCases[audit.round].answer)audit.score++;
+  }
+  game.innerHTML=auditGame();
+  game.querySelector('[data-audit-result], [data-audit-focus]').focus();
+});
 function integrityPage(){
   return hero('Fictional audit case','Financial integrity','A financial-crime case study on how unsupported sales distort the statements while wash volume holds steady.')+
+    wide('Audit Challenge',note('You’re the auditor. Review three fictional days and decide which revenue needs a closer look.')+'<div id="audit-game">'+auditGame()+'</div>')+
     wide('Money laundering risk scenario','<label for="slider">Unsupported amount <strong id="amount">'+money(integrity*1000)+'</strong></label><input id="slider" type="range" min="0" max="180" step="5" value="'+integrity+'">'+note('The fictional case assumes money from an unrelated source was recorded as wash revenue. It uses synthetic data even when a site workbook is open.'))+
     '<div id="result">'+integrityResult()+'</div>'+
     wide('How to investigate',[

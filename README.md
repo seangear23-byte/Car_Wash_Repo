@@ -22,7 +22,7 @@ Future files may advance the dates while retaining the layout and statement line
 2. Open Cost of Capital and explain how beta and leverage change the hurdle rate.
 3. Compare the Base and Downside forecasts and show the cash reserve and external funds needed.
 4. Show the working capital cash estimate and benchmark caveats.
-5. Move the slider in Financial Integrity and trace the fictional revenue discrepancy into income, cash and equity.
+5. Play the three-round Audit Challenge, then move the slider in Financial Integrity and trace the fictional revenue discrepancy into income, cash and equity.
 
 ## Hosting
 
