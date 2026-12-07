@@ -7,7 +7,7 @@ const money=v=>usd.format(v), percent=v=>(100*v).toFixed(1)+'%', days=v=>v===nul
 const compact=v=>v<0?'−'+compact(-v):v>=1e6?'$'+(v/1e6).toFixed(2)+'M':v>=1e3?'$'+(v/1e3).toFixed(0)+'K':money(v);
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let site=M.demo(), isDemo=true, assumptions={...M.defaults}, integrity=45, series='cars', uploadVersion=0;
-const nav={overview:'Location performance',capital:'Cost of capital',forecast:'Three-statement forecast',working:'Working capital',integrity:'Financial integrity'};
+const nav={overview:'Location performance',capital:'Cost of capital',forecast:'Three-statement forecast',working:'Working capital',recommendations:'Recommendations',integrity:'Financial integrity'};
 const hero=(tag,title,description)=>'<div class="hero"><small>'+tag+'</small><h1>'+title+'</h1><p>'+description+'</p></div>';
 const card=(title,body)=>'<section class="card"><h2>'+title+'</h2>'+body+'</section>';
 const wide=(title,body)=>'<div class="wide">'+card(title,body)+'</div>';
@@ -73,23 +73,51 @@ function forecastResult(c){
       note('EFN is the amount by which cash before new funding falls below the minimum reserve, with a floor of zero. Ending cash includes the new borrowing.'))+
     '<div class="grid threecol">'+is+bs+cf+'</div>';
 }
+const scenarioControls='<div class="controls"><button data-scenario="base">Base</button><button data-scenario="downside">Downside</button><button data-scenario="upside">Upside</button></div>';
 function forecast(c){
   return hero('FY'+(c.year+1),'Three-statement forecast','Change operating and financing assumptions and see how they flow through earnings, cash and external funding.')+
-    wide('Scenario assumptions','<div class="controls"><button data-scenario="base">Base</button><button data-scenario="downside">Downside</button><button data-scenario="upside">Upside</button></div>'+inputs(forecastFields))+
+    wide('Scenario assumptions',scenarioControls+inputs(forecastFields))+
     '<div id="result">'+forecastResult(c)+'</div>'+
     wide('Forecast mechanics',note('New borrowing at year-end fills any shortfall to the minimum cash reserve and earns no current-year interest. Existing debt interest uses average opening and closing principal before the plug. Losses receive no immediate tax benefit. Forecast excludes one-time or other income and expenses, assumes no disposals or distributions, and holds nonmodeled balances flat. Unlevered FCF = EBIT less modeled cash operating tax + depreciation − operating working capital increase − capex.'));
 }
 const workingFields=[['credit','Forecast credit sales (%)',0,100,.1],['arDays','Target credit DSO',0,180,.1],['inventoryDays','Target DIO',0,180,.1],['payableDays','Target DPO',0,180,.1]];
 function workingResult(p,c){
   const a=assumptions, credit=c.fleet/c.revenue*100, w=M.working(p,c,credit);
-  const creditDaily=c.revenue*a.credit/100/365, cogsDaily=c.cogs/365;
-  const ar=c.ar-a.arDays*creditDaily, inv=c.inventory-a.inventoryDays*cogsDaily, ap=a.payableDays*cogsDaily-c.ap;
+  const {ar,inv,ap,total}=workingCash(c,a);
   return metrics([['DSO',days(w.dso)+' days','All sales denominator'],['DIO',days(w.dio)+' days','Average inventory'],['DPO',days(w.dpo)+' days','COGS proxy for purchases'],['Cash conversion cycle',days(w.ccc)+' days','DSO + DIO − DPO']])+
-    wide('Policy and estimated cash release',table(['Action','Historical days','Target days','Cash release'],[['Collect modeled credit sales',days(w.creditDso),days(a.arDays),money(ar)],['Set inventory target',days(w.dio),days(a.inventoryDays),money(inv)],['Align payables to terms',days(w.dpo),days(a.payableDays),money(ap)],['*Net cash release','—','—',money(ar+inv+ap)]])+note('Historical credit DSO uses fleet revenue as a proxy for billed sales. Cash release compares modeled ending balances with actual ending balances at current-year revenue and COGS. Positive values release cash.'))+wide('Benchmark context',note('MCW FY2025 proxies are 0.25 DSO, 6.8 DIO and 34.9 DPO, for a −27.8-day cash cycle. Site gaps are '+days(w.dso-.25)+' DSO, '+days(w.dio-6.8)+' DIO and '+days(w.dpo-34.9)+' DPO. MCW uses labor and chemicals as the inventory and payables denominator. Account classifications and purchasing scale limit comparability.')+note('<a href="https://www.sec.gov/Archives/edgar/data/1853513/000119312526078965/mcw-20251231.htm">MCW FY2025 Form 10-K</a> and provided MCW Financials and Ratios workbook.'));
+    wide('Policy and estimated cash release',table(['Action','Historical days','Target days','Cash release'],[['Collect modeled credit sales',days(w.creditDso),days(a.arDays),money(ar)],['Set inventory target',days(w.dio),days(a.inventoryDays),money(inv)],['Align payables to terms',days(w.dpo),days(a.payableDays),money(ap)],['*Net cash release','—','—',money(total)]])+note('Historical credit DSO uses fleet revenue as a proxy for billed sales. Cash release compares modeled ending balances with actual ending balances at current-year revenue and COGS. Positive values release cash.'))+wide('Benchmark context',note('MCW FY2025 proxies are 0.25 DSO, 6.8 DIO and 34.9 DPO, for a −27.8-day cash cycle. Site gaps are '+days(w.dso-.25)+' DSO, '+days(w.dio-6.8)+' DIO and '+days(w.dpo-34.9)+' DPO. MCW uses labor and chemicals as the inventory and payables denominator. Account classifications and purchasing scale limit comparability.')+note('<a href="https://www.sec.gov/Archives/edgar/data/1853513/000119312526078965/mcw-20251231.htm">MCW FY2025 Form 10-K</a> and provided MCW Financials and Ratios workbook.'));
 }
 function working(p,c){
   return hero('Liquidity','Working capital','Identify how collections, inventory and supplier terms affect cash tied up in operations.')+
     wide('Credit and purchasing policy',inputs(workingFields))+'<div id="result">'+workingResult(p,c)+'</div>';
+}
+function workingCash(c,a){
+  const creditDaily=c.revenue*a.credit/100/365, cogsDaily=c.cogs/365;
+  const ar=c.ar-a.arDays*creditDaily, inv=c.inventory-a.inventoryDays*cogsDaily, ap=a.payableDays*cogsDaily-c.ap;
+  return {ar,inv,ap,total:ar+inv+ap};
+}
+function recommendations(p,c){
+  const a=assumptions, f=M.forecast(c,a), k=M.capital(a), wc=workingCash(c,a);
+  const priority=(title,detail,href,label)=>wide(title,note(detail)+note('<a href="#'+href+'">'+label+'</a>'));
+  const funding=f.efn>0
+    ? 'Confirm access to <strong>'+money(f.efn)+'</strong> in new funding to meet the '+money(a.reserve)+' cash reserve. Check borrowing capacity and scheduled principal payments with Corporate Finance.'
+    : 'The current forecast requires <strong>'+money(0)+'</strong> in new funding and ends with '+money(f.cash)+' in cash, '+money(Math.max(0,f.cash-a.reserve))+' above the reserve. Confirm debt payment dates and stress-test cash before committing to new spending.';
+  let yieldReview='Confirm wash volumes and per-wash revenue before setting a pricing target.';
+  if(c.cars>0&&p.cars>0){
+    const current=c.revenue/c.cars, prior=p.revenue/p.cars;
+    const gap=prior-current;
+    yieldReview=gap>=.005
+      ? 'Revenue per wash fell from '+dollars.format(prior)+' to '+dollars.format(current)+'. Test price and sales mix while tracking churn. Recovering half the decline at current volume would add about <strong>'+money(gap*c.cars/2)+'</strong> in annual revenue before costs and customer response.'
+      : 'Revenue per wash is '+dollars.format(current)+' versus '+dollars.format(prior)+' last year. Monitor contribution per wash and membership churn to see whether the current sales mix is sustainable.';
+  }
+  const cashImpact=wc.total>0.5?'releases <strong>'+money(wc.total)+'</strong>':wc.total<-.5?'uses <strong>'+money(-wc.total)+'</strong> more cash':'has no material net cash effect';
+  const workingAction=wc.total<-.5?'Revisit the targets before adopting them.':'Confirm stock needs, supplier terms and fleet invoice aging before acting.';
+  return hero('FY'+c.year+' actuals · FY'+(c.year+1)+' forecast','Recommendations','Actions for '+escape(site.name)+' based on the loaded workbook and current assumptions.')+
+    wide('Compare forecast scenarios',scenarioControls+note('You can fine-tune the assumptions in Forecast, Working Capital, and Cost of Capital.'))+
+    priority('Corporate Finance · Plan funding',funding,'forecast','View forecast and cash bridge')+
+    priority('Site Manager · Monitor revenue per wash',yieldReview,'overview','View operating results')+
+    priority('Purchasing and Accounts Receivable · Review cash targets','At '+days(a.inventoryDays)+' inventory days, '+days(a.payableDays)+' payables days and '+days(a.arDays)+' credit collection days, the model '+cashImpact+' at current activity. '+workingAction,'working','View working-capital targets')+
+    priority('Corporate Finance · Screen capital projects','Use the modeled <strong>'+(k.wacc*100).toFixed(2)+'%</strong> private WACC as a starting point for project evaluation. Confirm actual financing terms and target leverage before approving investments.','capital','View cost-of-capital assumptions');
 }
 function integrityResult(){
   const c=M.demo().current, add=integrity*1000, tax=add*.25, net=add-tax;
@@ -170,7 +198,7 @@ function results(){
 }
 function render(){
   const view=page(), {prior,current}=site;
-  content.innerHTML={overview:()=>overview(prior,current),capital,forecast:()=>forecast(current),working:()=>working(prior,current),integrity:integrityPage}[view]();
+  content.innerHTML={overview:()=>overview(prior,current),capital,forecast:()=>forecast(current),working:()=>working(prior,current),recommendations:()=>recommendations(prior,current),integrity:integrityPage}[view]();
   document.querySelector('#source').textContent=(isDemo?'Synthetic demo':'Local workbook')+' · FY'+current.year;
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   document.title=nav[view]+' | CleanCar';
