@@ -64,9 +64,10 @@
     }
     return {name:'Demonstration site',prior:period(2025,.92),current:period(2026,1)};
   }
+  const sectorProxy = {publicBeta:.89, peerDE:19.72};
   const defaults = {growth:5, cogsShift:0, opexGrowth:3, gaGrowth:3, capex:180000, reserve:75000,
     credit:3.3, arDays:22, inventoryDays:22, payableDays:15, debtPaydown:0, existingRate:10,
-    rf:4.96, erp:4.62, publicBeta:.89, peerDE:19.72, targetDebt:45, taxRate:25,
+    rf:4.96, erp:4.62, publicBeta:.9390, peerDE:43.83, targetDebt:45, taxRate:25,
     price:98, coupon:8, maturity:5, frequency:2};
   function ytm(price,coupon,years,frequency) {
     const n = Math.max(1,Math.round(years*frequency));
@@ -111,5 +112,5 @@
       cfo,cfi,cff,capex:a.capex,preFundingCash,efn,cash,ppe,otherAssets,lease,debt,assets,liabilities,equity,fcf,
       paydown,check:assets-liabilities-equity,delta:cash-c.cash};
   }
-  root.CleanCar={parse,demo,defaults,capital,working,forecast};
+  root.CleanCar={parse,demo,defaults,sectorProxy,capital,working,forecast};
 })(globalThis);

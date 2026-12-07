@@ -29,3 +29,11 @@ Future files may advance the dates while retaining the layout and statement line
 This directory can be served by any HTTPS static host, including GitHub Pages. In GitHub, choose **Settings → Pages → Deploy from a branch → main → / (root) → Save**. Keep private workbooks and the private client memo outside the public repository.
 
 The source contains the SheetJS CE browser bundle with its license. The dashboard has no backend, analytics or remote scripts.
+
+## Historical beta and forecast funding
+
+The default historical equity beta is 0.9390 for Mister Car Wash (MCW), computed by OLS with an intercept on daily simple price returns. Join [MCW closes](https://chartexchange.com/symbol/nasdaq-mcw/historical/) to [S&P 500 index closes](https://fred.stlouisfed.org/series/SP500) by date. Use 281 common closes from January 2, 2025 through February 17, 2026, the last close before the public take-private announcement. Calculate 280 returns as close divided by the previous common close minus one. The slope is sample covariance (0.0001229304) divided by market-return sample variance (0.0001309113). R² is 0.1953.
+
+The [MCW FY2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/1853513/000119312526078965/mcw-20251231.htm) supplies $800.074 million of debt principal and 328,282,533 shares outstanding at December 31. Divide the principal (a proxy for market debt, excluding leases) by the shares times the $5.56 close for 43.83% D/E. The [U.S. Business & Consumer Services sector](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/wacc.html) is shown as a sensitivity. Debt YTM uses editable illustrative terms.
+
+The forecast cash bridge reconciles opening cash, cash from operations, capital expenditures and scheduled debt repayments to cash before new funding. Any shortfall to the minimum reserve becomes external funds needed (EFN).
